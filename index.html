@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>日常チェックリスト</title>
+  <style>
+    body {font-family: 'Segoe UI', 'Hiragino Sans', Meiryo, sans-serif; background:#f4f4f4; color:#222; margin:0; padding:40px;}
+    .container {max-width:500px; margin:auto; background:#fff; padding:24px; border-radius:12px; box-shadow:0 4px 12px rgba(0,0,0,0.08);}
+    h1 {text-align:center; font-size:22px; margin-bottom:20px;}
+    .item {display:flex; align-items:flex-start; justify-content:space-between; background:#fafafa; padding:12px 16px; margin-bottom:10px; border-radius:8px; transition:background 0.3s;}
+    .item.checked {background:#dff0d8;}
+    .label-block {display:flex; flex-direction:column; flex:1;}
+    .label-top {display:flex; align-items:center; gap:10px;}
+    .item input[type="checkbox"] {width:20px; height:20px; accent-color:#222;}
+    .time {font-size:12px; color:#666; margin-left:30px; min-height:16px;}
+    .delete-btn {background:none; border:none; color:#999; cursor:pointer; font-size:14px; transition:color 0.2s;}
+    .delete-btn:hover {color:#c00;}
+    .controls {display:flex; justify-content:space-between; margin-top:20px;}
+    button {padding:8px 12px; border:none; border-radius:8px; background:#222; color:#fff; cursor:pointer; transition:background 0.2s;}
+    button:hover {background:#444;}
+    input[type="text"] {flex:1; padding:8px; border-radius:8px; border:1px solid #ccc;}
+    .add-row {display:flex; gap:8px; margin-top:16px;}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>日常チェックリスト</h1>
+    <div id="list"></div>
+
+    <div class="add-row">
+      <input type="text" id="newItem" placeholder="新しい項目を追加">
+      <button id="addBtn">追加</button>
+    </div>
+
+    <div class="controls">
+      <button id="clearChecks">全チェックをオフ</button>
+    </div>
+  </div>
+
+<script>
+(function(){
+  const listEl = document.getElementById('list');
+  const addBtn = document.getElementById('addBtn');
+  const newItem = document.getElementById('newItem');
+  const clearBtn = document.getElementById('clearChecks');
+  const KEY = 'daily-checks-v3';
+
+  const defaultItems = [
+    {name:'鍵の施錠', checked:false, time:''},
+    {name:'窓の施錠', checked:false, time:''},
+    {name:'部屋の消灯', checked:false, time:''}
+  ];
+
+  function loadData(){
+    try {
+      return JSON.parse(localStorage.getItem(KEY)) || defaultItems;
+    } catch(e) {
+      return defaultItems;
+    }
+  }
+
+  function saveData(data){
+    localStorage.setItem(KEY, JSON.stringify(data));
+  }
+
+  function render(){
+    const data = loadData();
+    listEl.innerHTML = '';
+    data.forEach((item,i)=>{
+      const div = document.createElement('div');
+      div.className = 'item' + (item.checked ? ' checked' : '');
+
+      const labelBlock = document.createElement('div');
+      labelBlock.className = 'label-block';
+
+      const labelTop = document.createElement('div');
+      labelTop.className = 'label-top';
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.checked = item.checked;
+      const span = document.createElement('span');
+      span.textContent = item.name;
+      labelTop.appendChild(checkbox);
+      labelTop.appendChild(span);
+
+      const time = document.createElement('div');
+      time.className = 'time';
+      time.textContent = item.time ? '記録: ' + item.time : '';
+
+      labelBlock.appendChild(labelTop);
+      labelBlock.appendChild(time);
+
+      const delBtn = document.createElement('button');
+      delBtn.textContent = '削除';
+      delBtn.className = 'delete-btn';
+
+      delBtn.addEventListener('click', ()=>{
+        const arr = loadData();
+        arr.splice(i,1);
+        saveData(arr);
+        render();
+      });
+
+      checkbox.addEventListener('change', ()=>{
+        const arr = loadData();
+        arr[i].checked = checkbox.checked;
+        if(checkbox.checked){
+          const now = new Date();
+          const t = now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,'0')+"-"+String(now.getDate()).padStart(2,'0')+" "+String(now.getHours()).padStart(2,'0')+":"+String(now.getMinutes()).padStart(2,'0');
+          arr[i].time = t;
+        } else {
+          arr[i].time = '';
+        }
+        saveData(arr);
+        render();
+      });
+
+      div.appendChild(labelBlock);
+      div.appendChild(delBtn);
+      listEl.appendChild(div);
+    });
+  }
+
+  addBtn.addEventListener('click', ()=>{
+    const name = newItem.value.trim();
+    if(!name) return;
+    const data = loadData();
+    data.push({name, checked:false, time:''});
+    saveData(data);
+    newItem.value = '';
+    render();
+  });
+
+  clearBtn.addEventListener('click', ()=>{
+    const data = loadData().map(i=>({...i, checked:false, time:''}));
+    saveData(data);
+    render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
